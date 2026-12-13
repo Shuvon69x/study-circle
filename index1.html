@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<meta name="mobile-web-app-capable" content="yes">
+<style>[hidden]{display:none!important} img{max-width:100%}</style>
+<title>Study Circle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  /* Layout: one phone-width column over a slowly drifting aurora. Name screen -> group list -> chat.
+     Boldness lives in the glowing wordmark and gradient send/primary buttons; glass panels stay quiet.
+     Deliberately a single dark look. */
+  :root{
+    --bg:#07060f; --ink:#f2efff; --mut:#a8a2c8; --line:rgba(255,255,255,.13);
+    --glass:rgba(255,255,255,.06); --glass-hi:rgba(255,255,255,.11);
+    --violet:#9b7bff; --cyan:#46e3ff; --pink:#ff6bd6;
+    --accent:#9b7bff; --accent-ink:#12081f; --danger:#ff8d9b;
+    --grad:linear-gradient(135deg,#9b7bff 0%,#ff6bd6 100%);
+    --display:"Space Grotesk","Inter",system-ui,sans-serif;
+    --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--body); font-size:15px; line-height:1.45;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+    overflow:hidden;
+  }
+  input{-webkit-user-select:text; user-select:text}
+
+  .aura{
+    position:fixed; inset:-20%; z-index:0; pointer-events:none; filter:blur(28px);
+    background:
+      radial-gradient(40% 35% at 20% 20%, rgba(155,123,255,.50), transparent 70%),
+      radial-gradient(35% 30% at 85% 22%, rgba(70,227,255,.30), transparent 70%),
+      radial-gradient(45% 40% at 62% 92%, rgba(255,107,214,.34), transparent 70%);
+    animation:drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift{ to{ transform:translate3d(3%,2.5%,0) scale(1.1) } }
+  .wm{
+    position:fixed; inset:0; z-index:5; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='170'%3E%3Ctext x='24' y='104' transform='rotate(-24 120 85)' font-family='Space Grotesk,Arial,sans-serif' font-size='22' font-weight='700' letter-spacing='7' fill='white' fill-opacity='0.075'%3ESHUVON%3C/text%3E%3C/svg%3E");
+    background-size:240px 170px;
+  }
+
+  #app{position:relative; z-index:1; height:100%; max-width:560px; margin:0 auto; display:flex; flex-direction:column; min-height:0}
+  .screen{flex:1; min-height:0; display:flex; flex-direction:column}
+  .top{display:flex; align-items:center; gap:10px; padding-block:14px 10px}
+  .top .grow{flex:1; min-width:0}
+  .brand{margin:0; line-height:1.1}
+  .brand span{
+    font-family:var(--display); font-weight:700; font-size:28px; letter-spacing:-.02em;
+    background:linear-gradient(90deg,#d4c6ff 0%,#7fe9ff 50%,#ff9fe6 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 14px rgba(155,123,255,.6));
+  }
+  .sub{color:var(--mut); font-size:13px; margin:3px 0 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .scroll{flex:1; min-height:0; overflow-y:auto; padding-bottom:20px; display:flex; flex-direction:column; gap:16px}
+  h2{font-family:var(--display); font-size:12px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); margin:4px 0 8px}
+  .card{
+    background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:10px;
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .card h3{font-family:var(--display); font-size:16px; margin:0}
+  .card p{margin:0; color:var(--mut); font-size:13px}
+  .row{display:flex; gap:8px}
+  .row > input{flex:1; min-width:0}
+  input{
+    font:inherit; font-size:16px; color:var(--ink); background:rgba(0,0,0,.30);
+    border:1px solid var(--line); border-radius:12px; padding:11px 12px; min-width:0; width:100%;
+  }
+  input::placeholder{color:var(--mut)}
+  input:focus{border-color:var(--violet); box-shadow:0 0 0 3px rgba(155,123,255,.25)}
+  button{font:inherit; cursor:pointer}
+  button:focus-visible, input:focus-visible, a:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+  .primary{
+    background:var(--grad); color:var(--accent-ink); border:0; border-radius:12px; padding:11px 16px; font-weight:700; white-space:nowrap;
+    box-shadow:0 0 20px rgba(155,123,255,.45);
+  }
+  .primary:disabled{opacity:.6}
+  .ghost{
+    background:var(--glass); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:8px 12px; font-size:14px;
+    white-space:nowrap; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  }
+  .ghost:hover{border-color:var(--violet)}
+  .ghost.warn{color:var(--danger); border-color:var(--danger)}
+  .icon-btn{width:40px; height:40px; padding:0; justify-content:center}
+  .note{background:var(--glass); border:1px solid var(--line); border-left:3px solid var(--pink); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--mut); margin:0}
+  .note[hidden]{display:none}
+  .empty{color:var(--mut); font-size:14px; margin:6px 0; text-align:center; padding:18px 8px}
+  .glist{display:grid; gap:8px}
+  .grp{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    background:var(--glass); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:12px;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  }
+  .grp:hover{border-color:var(--violet); box-shadow:0 0 22px rgba(155,123,255,.25)}
+  .chip{
+    width:42px; height:42px; border-radius:12px; background:var(--grad); color:var(--accent-ink);
+    display:grid; place-items:center; font-family:var(--display); font-weight:700; font-size:18px; flex-shrink:0;
+    box-shadow:0 0 16px rgba(255,107,214,.4);
+  }
+  .grp .t{flex:1; min-width:0}
+  .grp b{display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .grp small{color:var(--mut); font-size:12px; font-variant-numeric:tabular-nums}
+
+  /* chat */
+  .chat-top{gap:8px}
+  .chat-top .ttl{font-family:var(--display); font-weight:700; font-size:19px; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .msgs{
+    flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:3px;
+    padding:12px 2px; border-top:1px solid var(--line);
+  }
+  .daysep{align-self:center; color:var(--mut); font-size:12px; margin:10px 0 6px}
+  .msg{
+    max-width:82%; align-self:flex-start; background:var(--glass-hi); border:1px solid var(--line);
+    border-radius:18px 18px 18px 6px; padding:7px 12px 5px; margin-top:6px;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  }
+  .msg.cont{margin-top:0}
+  .msg.mine{
+    align-self:flex-end; background:var(--grad); color:var(--accent-ink); border-color:transparent;
+    border-radius:18px 18px 6px 18px; box-shadow:0 0 18px rgba(155,123,255,.35);
+  }
+  .msg .who{font-size:12px; font-weight:600; color:var(--cyan); margin-bottom:1px}
+  .msg .txt{white-space:pre-wrap; overflow-wrap:anywhere}
+  .msg .time{font-size:10.5px; opacity:.65; text-align:right; margin-top:2px; font-variant-numeric:tabular-nums}
+  .composer{display:flex; gap:8px; padding-block:10px 12px; border-top:1px solid var(--line)}
+  .composer input{border-radius:22px; padding-inline:16px}
+  .send{width:44px; height:44px; border-radius:50%; padding:0; display:grid; place-items:center; flex-shrink:0}
+  svg{display:block}
+
+  .login{gap:12px}
+  .lockchip{width:46px; height:46px; border-radius:14px; background:var(--grad); color:var(--accent-ink); display:grid; place-items:center; box-shadow:0 0 22px rgba(155,123,255,.5)}
+  .card .err{margin:0; color:var(--danger); font-size:13px}
+  .card .err:empty{display:none}
+  .fine{color:var(--mut); font-size:12px; text-align:center; margin:0}
+  .fine.tiny{font-size:10.5px; opacity:.7; line-height:1.3}
+  textarea{font:13px ui-monospace,Menlo,monospace; color:var(--ink); background:rgba(0,0,0,.30); border:1px solid var(--line); border-radius:12px; padding:11px 12px; width:100%; min-height:150px; resize:vertical; -webkit-user-select:text; user-select:text}
+  textarea:focus{border-color:var(--violet); box-shadow:0 0 0 3px rgba(155,123,255,.25)}
+  .credit{margin:auto 0 0; padding-top:10px; text-align:center; color:var(--mut); font-size:12px; letter-spacing:.04em; display:grid; gap:6px}
+  .credit .tg{letter-spacing:.02em; font-size:12.5px}
+  .credit .tg a{font-family:var(--body); letter-spacing:0; font-weight:600; color:var(--cyan); text-shadow:none}
+  .credit a{
+    color:#fff; font-weight:700; text-decoration:none; font-family:var(--display); letter-spacing:.14em;
+    text-shadow:0 0 12px rgba(155,123,255,.9), 0 0 24px rgba(255,107,214,.5);
+  }
+
+  #toast{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+    background:rgba(22,16,44,.94); color:var(--ink); border:1px solid var(--line);
+    padding:10px 14px; border-radius:12px; font-size:14px;
+    max-width:min(90vw, 420px); text-align:center; opacity:0; pointer-events:none; transition:opacity .18s; z-index:20;
+  }
+  #toast.on{opacity:1}
+  @media (prefers-reduced-motion: reduce){ .aura{animation:none} #toast{transition:none} }
+</style>
+
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+<div id="app"></div>
+<div class="wm" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  'use strict';
+  var MAX = 7;
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyD0DqI0ffldJ-z6D7FfX7xfhvTYoQX_4M0",
+    authDomain: "study-circleby-afzal.firebaseapp.com",
+    projectId: "study-circleby-afzal",
+    storageBucket: "study-circleby-afzal.firebasestorage.app",
+    messagingSenderId: "296065270574",
+    appId: "1:296065270574:web:ad760abc35bf337f9b30bf"
+  };
+  var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  /* Deterrents only: no selecting, right-click menu, copying or dragging outside the text boxes. */
+  function isField(t){ var n = t && (t.nodeType === 1 ? t : t.parentElement); return !!(n && n.closest && n.closest('input,textarea')); }
+  document.addEventListener('contextmenu', function(e){ if (!isField(e.target)) e.preventDefault(); });
+  document.addEventListener('selectstart', function(e){ if (!isField(e.target)) e.preventDefault(); });
+  document.addEventListener('copy', function(e){ if (!isField(document.activeElement)) e.preventDefault(); });
+  document.addEventListener('dragstart', function(e){ e.preventDefault(); });
+
+  var LS = {
+    get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  function rid(n){ var s=''; for (var i=0;i<n;i++) s += ALPHA[Math.floor(Math.random()*ALPHA.length)]; return s; }
+  function el(tag, attrs){
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs){
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.slice(0,2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i=2;i<arguments.length;i++){
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function(x){ e.append(x); });
+      else e.append(c.nodeType ? c : document.createTextNode(c));
+    }
+    return e;
+  }
+  function icon(svg){ var s = el('span'); s.innerHTML = svg; return s.firstChild; }  // static markup only
+  var ICON_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var ICON_SEND = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var ICON_VIDEO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/></svg>';
+
+  var S = {
+    db: null, auth: null, uid: null, canWrite: true, dbMissing: false,
+    nick: '',
+    screen: null, groups: [], groupsReady: false, groupsSlow: false, groupsErr: false,
+    chat: null
+  };
+  var unsubGroups = null, unsubChatDoc = null, unsubMsgs = null, chatTimer = null, leaveTimer = null;
+  var root = document.getElementById('app');
+  var toastTimer;
+
+  function $(s){ return document.querySelector(s); }
+  function toast(m){
+    var t = document.getElementById('toast');
+    t.textContent = m; t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 3400);
+  }
+  function need(){
+    if (!S.db){ toast('Cannot connect to the chat server. Check your internet and the Firebase setup.'); return false; }
+    if (!S.canWrite){ toast('You have read-only access. Ask the owner for Contributor access to chat.'); return false; }
+    return true;
+  }
+  function cleanCode(v){ return (v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+  function timeLabel(d){ return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+  function dayLabel(d){
+    var now = new Date(), y = new Date(); y.setDate(now.getDate()-1);
+    if (d.toDateString() === now.toDateString()) return 'Today';
+    if (d.toDateString() === y.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
+  }
+
+  function cleanup(){
+    if (unsubChatDoc){ unsubChatDoc(); unsubChatDoc = null; }
+    if (unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
+    clearTimeout(chatTimer); clearTimeout(leaveTimer);
+    S.chat = null;
+  }
+
+  function setBanner(){
+    var b = $('#banner'); if (!b) return;
+    var msg = '';
+    if (S.dbMissing) msg = 'Cannot connect to the chat server. Check your internet and the Firebase setup.';
+    else if (!S.canWrite) msg = 'You can read this group but not write. Ask the owner to give you Contributor access.';
+    b.textContent = msg; b.hidden = !msg;
+  }
+
+  function credit(){
+    var link = function(href, text){ return el('a', {href:href, target:'_blank', rel:'noopener noreferrer', text:text}); };
+    return el('div', {class:'credit'},
+      el('div', {}, 'MADE BY ', link('https://www.facebook.com/share/19neJW6iYb/', 'SHUVON')),
+      el('div', {class:'tg'}, 'Telegram ', link('https://t.me/DIEEE4YOUx', '@DIEEE4YOUx')));
+  }
+
+  /* ---------------- login (Firebase Authentication) ---------------- */
+  var ICON_LOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var DOM = '@studycircle.app';
+  var fails = 0, lockUntil = 0, loggingIn = false;
+
+  function normPass(p){ return (p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function cleanUser(u){ return (u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''); }
+
+  function deviceInfo(){
+    var ua = navigator.userAgent || '', d = {browser:'', os:'', device:''};
+    d.browser = /SamsungBrowser/i.test(ua) ? 'Samsung Browser' : /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera'
+      : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Other';
+    d.os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows'
+      : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+    var m = ua.match(/Android [\d.]+; ([^)]+?)(?: Build|\))/);
+    if (m) d.device = m[1].slice(0, 40);
+    else if (/iPhone/.test(ua)) d.device = 'iPhone';
+    else if (/iPad/.test(ua)) d.device = 'iPad';
+    return d;
+  }
+  async function getIP(){
+    try {
+      var c = new AbortController(), t = setTimeout(function(){ c.abort(); }, 4000);
+      var r = await fetch('https://api.ipify.org?format=json', {signal:c.signal});
+      clearTimeout(t);
+      var j = await r.json();
+      return String(j.ip || '').slice(0, 64);
+    } catch(e){ return ''; }
+  }
+  async function recordLogin(user, username, ip){
+    var d = deviceInfo(), tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
+    await S.db.collection('logins').add({
+      uid:user.uid, username:username, at:Date.now(), ip:ip,
+      browser:d.browser, os:d.os, device:d.device,
+      screen:(screen.width || 0) + 'x' + (screen.height || 0), tz:tz, lang:navigator.language || '',
+      ua:(navigator.userAgent || '').slice(0, 300)
+    });
+  }
+
+  function stopAll(){
+    cleanup();
+    if (unsubGroups){ unsubGroups(); unsubGroups = null; }
+    S.groups = []; S.groupsReady = false; S.groupsSlow = false; S.groupsErr = false;
+  }
+  function applyUser(user){
+    if (!user){ stopAll(); S.uid = null; S.nick = ''; showLogin(); return; }
+    S.uid = user.uid; S.nick = (user.email || '').split('@')[0];
+    showHome(); startGroups();
+  }
+  function logout(){ if (S.auth) S.auth.signOut(); }
+
+  async function doLogin(uInp, pInp, errEl, btn){
+    function err(m){ errEl.textContent = m; }
+    var now = Date.now();
+    if (now < lockUntil){ err('Too many tries. Wait ' + Math.ceil((lockUntil - now) / 1000) + ' seconds.'); return; }
+    var uname = cleanUser(uInp.value), p = normPass(pInp.value);
+    if (!uname || !p){ err('Enter your username and password.'); return; }
+    if (!S.auth){ err('Cannot connect to the server. Check your internet and reload.'); return; }
+    btn.disabled = true; err('');
+    loggingIn = true;
+    var ipP = getIP();
+    try {
+      var cred = await S.auth.signInWithEmailAndPassword(uname + DOM, p);
+      try { await recordLogin(cred.user, uname, await ipP); }
+      catch(e){
+        if (e && e.code === 'permission-denied'){ await S.auth.signOut(); err('This account is blocked or not active. Ask SHUVON.'); return; }
+      }
+      fails = 0; loggingIn = false;
+      applyUser(cred.user);
+    } catch(e){
+      var c = e && e.code || '';
+      if (c === 'auth/network-request-failed') err('No internet connection.');
+      else if (c === 'auth/too-many-requests') err('Too many tries. Wait a few minutes.');
+      else {
+        fails++;
+        if (fails >= 5){ fails = 0; lockUntil = Date.now() + 30000; err('Too many tries. Wait 30 seconds.'); }
+        else err('Wrong username or password.');
+      }
+    } finally { loggingIn = false; btn.disabled = false; }
+  }
+
+  function showLogin(){
+    S.screen = 'login'; cleanup();
+    var u = el('input', {id:'user', type:'text', placeholder:'Username', autocomplete:'username', autocapitalize:'none', autocorrect:'off', spellcheck:'false', maxlength:'24'});
+    var p = el('input', {id:'pass', type:'password', placeholder:'Password', autocomplete:'current-password', autocapitalize:'characters', spellcheck:'false', maxlength:'24'});
+    var show = el('button', {class:'ghost', type:'button', text:'Show'});
+    show.addEventListener('click', function(){
+      var hidden = p.type === 'password';
+      p.type = hidden ? 'text' : 'password';
+      show.textContent = hidden ? 'Hide' : 'Show';
+    });
+    var err = el('p', {class:'err', role:'alert'});
+    var btn = el('button', {class:'primary', type:'submit', text:'Log in'});
+    var form = el('form', {class:'card login'},
+      el('div', {class:'lockchip'}, icon(ICON_LOCK)),
+      el('h3', {text:'Log in to Study Circle'}),
+      el('p', {text:'Only invited students can enter. Use the username and password you were given.'}),
+      u,
+      el('div', {class:'row'}, p, show),
+      err, btn);
+    form.addEventListener('submit', function(e){ e.preventDefault(); doLogin(u, p, err, btn); });
+    root.replaceChildren(
+      el('div', {class:'screen'},
+        el('div', {class:'top'}, el('div', {class:'grow'},
+          el('h1', {class:'brand'}, el('span', {text:'Study Circle'})),
+          el('p', {class:'sub', text:'Private study rooms for invited students'}))),
+        el('div', {class:'scroll'}, form,
+          el('p', {class:'fine', text:'Lost your login? Ask SHUVON.'}), credit())));
+    setTimeout(function(){ try { u.focus(); } catch(e){} }, 50);
+  }
+
+  /* ---------------- home screen ---------------- */
+  function showHome(){
+    S.screen = 'home'; cleanup();
+    var gname = el('input', {id:'gname', type:'text', maxlength:'40', placeholder:'Group name, e.g. Physics revision', autocomplete:'off'});
+    var gcode = el('input', {id:'gcode', type:'text', maxlength:'8', placeholder:'Group code', autocomplete:'off', autocapitalize:'characters'});
+    gcode.addEventListener('input', function(){ gcode.value = cleanCode(gcode.value); });
+
+    var createBtn = el('button', {class:'primary', type:'button', text:'Create'});
+    var joinBtn = el('button', {class:'primary', type:'button', text:'Join'});
+    createBtn.addEventListener('click', function(){ createGroup(gname, createBtn); });
+    joinBtn.addEventListener('click', function(){ joinGroup(gcode, joinBtn); });
+    gname.addEventListener('keydown', function(e){ if (e.key === 'Enter') createBtn.click(); });
+    gcode.addEventListener('keydown', function(e){ if (e.key === 'Enter') joinBtn.click(); });
+
+    root.replaceChildren(
+      el('div', {class:'screen'},
+        el('div', {class:'top'},
+          el('div', {class:'grow'},
+            el('h1', {class:'brand'}, el('span', {text:'Study Circle'})),
+            el('p', {class:'sub', text:'Hi, ' + S.nick})),
+          el('button', {class:'ghost', type:'button', text:'Log out', onclick:logout})),
+        el('p', {class:'note', id:'banner', hidden:true}),
+        el('div', {class:'scroll'},
+          el('div', {},
+            el('h2', {text:'Your groups'}),
+            el('div', {class:'glist', id:'glist'})),
+          el('div', {class:'card'},
+            el('h3', {text:'Start a group'}),
+            el('p', {text:'Up to ' + MAX + ' people. You get a code to share with your friends.'}),
+            el('div', {class:'row'}, gname, createBtn)),
+          el('div', {class:'card'},
+            el('h3', {text:'Join with a code'}),
+            el('p', {text:'Ask a friend for their group code.'}),
+            el('div', {class:'row'}, gcode, joinBtn)), credit())));
+    setBanner();
+    renderGroups();
+  }
+
+  function renderGroups(){
+    var box = $('#glist'); if (!box) return;
+    box.textContent = '';
+    if (S.dbMissing){ box.append(el('p', {class:'empty', text:'Groups cannot load in this view.'})); return; }
+    if (S.groupsErr){ box.append(el('p', {class:'empty', text:'Could not load your groups. Check your connection and reopen the page.'})); return; }
+    if (!S.groupsReady){
+      box.append(el('p', {class:'empty', text: S.groupsSlow ? 'Cannot reach your groups yet. They may be out of date.' : 'Loading your groups…'}));
+      return;
+    }
+    if (!S.groups.length){
+      box.append(el('p', {class:'empty', text:'No groups yet. Start one below and share its code, or join a friend’s group with their code.'}));
+      return;
+    }
+    S.groups.slice().sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); }).forEach(function(g){
+      box.append(el('button', {class:'grp', type:'button', onclick:function(){ openChat(g.code); }},
+        el('div', {class:'chip', text:(g.name.trim().charAt(0) || '?').toUpperCase()}),
+        el('div', {class:'t'}, el('b', {text:g.name}), el('small', {text:'Code ' + g.code + ' · ' + g.members.length + '/' + MAX + ' members'}))));
+    });
+  }
+
+  function startGroups(){
+    if (unsubGroups || !S.db || !S.uid) return;
+    var timer = setTimeout(function(){ if (!S.groupsReady){ S.groupsSlow = true; renderGroups(); } }, 10000);
+    unsubGroups = S.db.collection('groups').where('members', 'array-contains', S.uid).onSnapshot(function(snap){
+      S.groups = snap.docs.map(function(d){
+        var x = d.data() || {};
+        return {code:d.id, name:String(x.name || 'Group'), members:Array.isArray(x.members) ? x.members : [], createdAt:x.createdAt || 0, room:x.room};
+      });
+      if (!snap.metadata.fromCache || snap.docs.length){ S.groupsReady = true; S.groupsSlow = false; clearTimeout(timer); }
+      renderGroups();
+    }, function(){
+      clearTimeout(timer); S.groupsErr = true; renderGroups();
+    });
+  }
+
+  function createGroup(input, btn){
+    if (!need()) return;
+    var name = input.value.trim().slice(0, 40);
+    if (!name){ toast('Give your group a name.'); input.focus(); return; }
+    btn.disabled = true;
+    (async function(){
+      try {
+        var code = '', tries = 0;
+        while (tries++ < 5){
+          code = rid(5);
+          var ex = await S.db.doc('groups/' + code).get();
+          if (!ex.exists) break;
+          code = '';
+        }
+        if (!code) throw new Error('code');
+        await S.db.doc('groups/' + code).set({name:name, members:[S.uid], room:'StudyCircle-' + rid(12), createdAt:Date.now()});
+        input.value = '';
+        openChat(code);
+      } catch(e){
+        toast('Could not create the group. Try again in a moment.');
+      } finally { btn.disabled = false; }
+    })();
+  }
+
+  function joinGroup(input, btn){
+    if (!need()) return;
+    var code = cleanCode(input.value);
+    if (code.length < 4){ toast('Enter the group code your friend shared.'); input.focus(); return; }
+    btn.disabled = true;
+    (async function(){
+      try {
+        var ref = S.db.doc('groups/' + code);
+        var snap = await ref.get();
+        if (!snap.exists){ toast('No group has that code. Check it and try again.'); return; }
+        var members = (snap.data().members || []).slice();
+        if (members.indexOf(S.uid) === -1){
+          if (members.length >= MAX){ toast('That group is full (' + MAX + ' of ' + MAX + ').'); return; }
+          members.push(S.uid);
+          await ref.update({members:members});
+        }
+        input.value = '';
+        openChat(code);
+      } catch(e){
+        toast('Could not join the group. Try again in a moment.');
+      } finally { btn.disabled = false; }
+    })();
+  }
+
+  /* ---------------- chat screen ---------------- */
+  function openChat(code){
+    if (!S.db) return;
+    cleanup();
+    S.screen = 'chat';
+    var known = S.groups.filter(function(g){ return g.code === code; })[0];
+    S.chat = {code:code, name: known ? known.name : 'Group', members: known ? known.members : [], room: known ? known.room : null, first:true, ready:false};
+
+    var title = el('h1', {class:'ttl', id:'ctitle', text:S.chat.name});
+    var meta = el('p', {class:'sub', id:'cmeta'});
+    var call = el('a', {class:'ghost', id:'call', target:'_blank', rel:'noopener noreferrer', hidden:true}, icon(ICON_VIDEO), 'Call');
+    var codeBtn = el('button', {class:'ghost', type:'button', text:'Copy code', onclick:function(){
+      var done = function(){ toast('Code ' + code + ' copied. Share it with your group.'); };
+      var fail = function(){ toast('Group code: ' + code); };
+      try { navigator.clipboard.writeText(code).then(done, fail); } catch(e){ fail(); }
+    }});
+    var leaveBtn = el('button', {class:'ghost', type:'button', text:'Leave'});
+    var leaveArmed = false;
+    leaveBtn.addEventListener('click', function(){
+      if (!leaveArmed){
+        leaveArmed = true; leaveBtn.textContent = 'Tap again'; leaveBtn.classList.add('warn');
+        leaveTimer = setTimeout(function(){ leaveArmed = false; leaveBtn.textContent = 'Leave'; leaveBtn.classList.remove('warn'); }, 4000);
+        return;
+      }
+      if (!need()) return;
+      var left = (S.chat.members || []).filter(function(m){ return m !== S.uid; });
+      S.db.doc('groups/' + code).update({members:left}).then(showHome, function(){ toast('Could not leave the group. Try again.'); });
+    });
+
+    var msgs = el('div', {class:'msgs', id:'msgs', 'aria-live':'polite'});
+    var inp = el('input', {id:'msg', type:'text', placeholder:'Message your group', autocomplete:'off', enterkeyhint:'send', maxlength:'2000'});
+    var form = el('form', {class:'composer'}, inp,
+      el('button', {class:'primary send', type:'submit', 'aria-label':'Send message'}, icon(ICON_SEND)));
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (!need()) return;
+      var text = inp.value.trim(); if (!text) return;
+      inp.value = '';
+      S.db.collection('groups/' + code + '/messages').add({uid:S.uid, name:S.nick, text:text.slice(0, 2000), at:Date.now()}).catch(function(){
+        if (!inp.value) inp.value = text;
+        toast('Message not sent. Check your connection and try again.');
+      });
+    });
+
+    root.replaceChildren(
+      el('div', {class:'screen'},
+        el('div', {class:'top chat-top'},
+          el('button', {class:'ghost icon-btn', type:'button', 'aria-label':'Back to groups', onclick:showHome}, icon(ICON_BACK)),
+          el('div', {class:'grow'}, title, meta),
+          call),
+        el('p', {class:'note', id:'banner', hidden:true}),
+        el('div', {class:'row', style:'padding-bottom:10px; justify-content:flex-end'}, codeBtn, leaveBtn),
+        msgs, form));
+    setBanner();
+    paintChatHeader();
+    msgs.append(el('p', {class:'empty', text:'Loading messages…'}));
+
+    unsubChatDoc = S.db.doc('groups/' + code).onSnapshot(function(snap){
+      if (!S.chat || S.chat.code !== code) return;
+      if (!snap.exists){ toast('This group is no longer available.'); showHome(); return; }
+      var x = snap.data();
+      S.chat.name = String(x.name || 'Group');
+      S.chat.members = Array.isArray(x.members) ? x.members : [];
+      S.chat.room = x.room || null;
+      paintChatHeader();
+    }, function(){ /* header keeps what it has */ });
+
+    chatTimer = setTimeout(function(){
+      if (S.chat && !S.chat.ready){
+        var b = $('#msgs'); if (b && !b.querySelector('.msg')){ b.textContent = ''; b.append(el('p', {class:'empty', text:'Cannot reach the messages yet. They may be out of date.'})); }
+      }
+    }, 10000);
+
+    unsubMsgs = S.db.collection('groups/' + code + '/messages').orderBy('at', 'desc').limit(150).onSnapshot(function(snap){
+      if (!S.chat || S.chat.code !== code) return;
+      if (!snap.metadata.fromCache || snap.docs.length) S.chat.ready = true;
+      paintMessages(snap.docs);
+    }, function(){
+      var b = $('#msgs'); if (b){ b.textContent = ''; b.append(el('p', {class:'empty', text:'Could not load messages. Check that you are in this group, then reopen it.'})); }
+    });
+  }
+
+  function paintChatHeader(){
+    if (!S.chat) return;
+    var t = $('#ctitle'), m = $('#cmeta'), c = $('#call');
+    if (t) t.textContent = S.chat.name;
+    if (m) m.textContent = 'Code ' + S.chat.code + ' · ' + S.chat.members.length + '/' + MAX + ' members';
+    if (c){
+      if (S.chat.room){ c.href = 'https://meet.jit.si/' + encodeURIComponent(S.chat.room); c.hidden = false; }
+      else c.hidden = true;
+    }
+  }
+
+  function paintMessages(docs){
+    var box = $('#msgs'); if (!box || !S.chat) return;
+    var near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    var items = docs.map(function(d){ return d.data() || {}; }).reverse();
+    box.textContent = '';
+    if (!items.length){
+      box.append(el('p', {class:'empty', text:'No messages yet. Say hello to start the group.'}));
+      return;
+    }
+    var lastDay = '', lastUid = null;
+    items.forEach(function(m){
+      var dt = new Date(m.at || 0), day = dt.toDateString();
+      if (day !== lastDay){ box.append(el('div', {class:'daysep', text:dayLabel(dt)})); lastDay = day; lastUid = null; }
+      var mine = m.uid === S.uid, cont = m.uid === lastUid;
+      box.append(el('div', {class:'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '')},
+        (!mine && !cont) ? el('div', {class:'who', text:String(m.name || 'Someone')}) : null,
+        el('div', {class:'txt', text:String(m.text || '')}),
+        el('div', {class:'time', text:timeLabel(dt)})));
+      lastUid = m.uid;
+    });
+    if (near || S.chat.first){ box.scrollTop = box.scrollHeight; S.chat.first = false; }
+  }
+
+  /* ---------------- start ---------------- */
+  function init(){
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      S.db = firebase.firestore();
+      S.auth = firebase.auth();
+    } catch(e){ S.dbMissing = true; showLogin(); return; }
+    S.auth.onAuthStateChanged(function(u){ if (loggingIn) return; applyUser(u); });
+  }
+  init();
+})();
+</script>
+</body>
+</html>

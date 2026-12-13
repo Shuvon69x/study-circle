@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<meta name="robots" content="noindex,nofollow">
+<title>Study Circle Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  /* Admin console: same aura look as the student app, denser lists. Single dark look. */
+  :root{
+    --bg:#07060f; --ink:#f2efff; --mut:#a8a2c8; --line:rgba(255,255,255,.13);
+    --glass:rgba(255,255,255,.06); --glass-hi:rgba(255,255,255,.11);
+    --violet:#9b7bff; --cyan:#46e3ff; --pink:#ff6bd6; --good:#6ee7b7; --danger:#ff8d9b;
+    --accent-ink:#12081f;
+    --grad:linear-gradient(135deg,#9b7bff 0%,#ff6bd6 100%);
+    --display:"Space Grotesk","Inter",system-ui,sans-serif;
+    --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{min-height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); min-height:100%;
+    font-family:var(--body); font-size:15px; line-height:1.45;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+  }
+  .aura{
+    position:fixed; inset:-20%; z-index:0; pointer-events:none; filter:blur(28px);
+    background:
+      radial-gradient(40% 35% at 20% 20%, rgba(155,123,255,.45), transparent 70%),
+      radial-gradient(35% 30% at 85% 22%, rgba(70,227,255,.26), transparent 70%),
+      radial-gradient(45% 40% at 62% 92%, rgba(255,107,214,.28), transparent 70%);
+  }
+  #app{position:relative; z-index:1; max-width:720px; margin:0 auto; padding-block:14px 40px}
+  .top{display:flex; align-items:center; gap:10px; padding-bottom:12px}
+  .top .grow{flex:1; min-width:0}
+  .brand{margin:0; line-height:1.1; font-family:var(--display); font-weight:700; font-size:26px; letter-spacing:-.02em;
+    background:linear-gradient(90deg,#d4c6ff,#7fe9ff 55%,#ff9fe6); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 14px rgba(155,123,255,.55))}
+  .sub{color:var(--mut); font-size:13px; margin:3px 0 0}
+  h3{font-family:var(--display); font-size:16px; margin:0}
+  .card{
+    background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:10px; margin-bottom:14px;
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .card p{margin:0; color:var(--mut); font-size:13px}
+  .err{margin:0; color:var(--danger); font-size:13px}
+  .err:empty{display:none}
+  input{
+    font:inherit; font-size:16px; color:var(--ink); background:rgba(0,0,0,.30);
+    border:1px solid var(--line); border-radius:12px; padding:11px 12px; min-width:0; width:100%;
+  }
+  input::placeholder{color:var(--mut)}
+  input:focus{border-color:var(--violet); box-shadow:0 0 0 3px rgba(155,123,255,.25)}
+  button{font:inherit; cursor:pointer}
+  button:focus-visible, input:focus-visible, summary:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+  .primary{background:var(--grad); color:var(--accent-ink); border:0; border-radius:12px; padding:11px 16px; font-weight:700; box-shadow:0 0 20px rgba(155,123,255,.4)}
+  .primary:disabled{opacity:.6}
+  .ghost{background:var(--glass); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:8px 12px; font-size:14px; white-space:nowrap}
+  .ghost.on{border-color:var(--violet); box-shadow:0 0 16px rgba(155,123,255,.3)}
+  .ghost.warn{color:var(--danger); border-color:var(--danger)}
+  .stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px}
+  .stat{background:var(--glass); border:1px solid var(--line); border-radius:14px; padding:10px 12px}
+  .stat b{display:block; font-family:var(--display); font-size:22px; font-variant-numeric:tabular-nums}
+  .stat span{color:var(--mut); font-size:12px}
+  .tabs{display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap}
+  .list{display:grid; gap:8px; margin-top:10px}
+  .item{background:var(--glass); border:1px solid var(--line); border-radius:14px; padding:10px 12px; min-width:0}
+  .l1{display:flex; align-items:center; gap:8px; justify-content:space-between}
+  .l1 b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .when{color:var(--mut); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .l2{font-size:13px; margin-top:3px; overflow-wrap:anywhere}
+  .l3{font-size:12px; color:var(--mut); margin-top:2px; overflow-wrap:anywhere}
+  .ip{color:var(--cyan); font-variant-numeric:tabular-nums}
+  .chip{font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px; border:1px solid var(--good); color:var(--good)}
+  .chip.off{border-color:var(--danger); color:var(--danger)}
+  .row{display:flex; gap:8px; align-items:center}
+  .row > input{flex:1}
+  .empty{color:var(--mut); font-size:14px; text-align:center; padding:18px 8px; margin:0}
+  .secret{background:rgba(0,0,0,.35); border:1px dashed var(--violet); border-radius:12px; padding:10px 12px; font-family:ui-monospace,Menlo,monospace; font-size:14px; overflow-wrap:anywhere}
+  .log{font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--mut); max-height:220px; overflow:auto; display:grid; gap:2px}
+  .log .ok{color:var(--good)} .log .bad{color:var(--danger)}
+  details{border-top:1px solid var(--line); padding-top:10px}
+  summary{cursor:pointer; color:var(--mut); font-size:13px}
+  details > div{display:grid; gap:10px; margin-top:10px}
+  #toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(30px + env(safe-area-inset-bottom, 0px));
+    background:rgba(22,16,44,.95); color:var(--ink); border:1px solid var(--line); padding:10px 14px; border-radius:12px; font-size:14px;
+    max-width:min(90vw,420px); text-align:center; opacity:0; pointer-events:none; transition:opacity .18s; z-index:20}
+  #toast.on{opacity:1}
+  @media (prefers-reduced-motion: reduce){ #toast{transition:none} }
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  'use strict';
+  var CFG = {
+    apiKey: "AIzaSyD0DqI0ffldJ-z6D7FfX7xfhvTYoQX_4M0",
+    authDomain: "study-circleby-afzal.firebaseapp.com",
+    projectId: "study-circleby-afzal",
+    storageBucket: "study-circleby-afzal.firebasestorage.app",
+    messagingSenderId: "296065270574",
+    appId: "1:296065270574:web:ad760abc35bf337f9b30bf"
+  };
+  var DOM = '@studycircle.app';
+  var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var auth = null, db = null, sec = null, pendingMsg = '';
+  var D = {logins:[], accounts:[], tab:'logins', q:''};
+  var root = document.getElementById('app');
+  var toastTimer;
+
+  function $(s){ return document.querySelector(s); }
+  function el(tag, attrs){
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs){
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.slice(0,2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i=2;i<arguments.length;i++){
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function(x){ e.append(x); });
+      else e.append(c.nodeType ? c : document.createTextNode(c));
+    }
+    return e;
+  }
+  function toast(m){
+    var t = document.getElementById('toast'); t.textContent = m; t.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 3200);
+  }
+  function fmt(ts){ return ts ? new Date(ts).toLocaleString([], {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : '—'; }
+  function cleanUser(u){ return (u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''); }
+  function genPass(){
+    var a = new Uint32Array(10); crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function(n){ return ALPHA[n % ALPHA.length]; }).join('');
+  }
+  function showPass(p){ return p.slice(0,5) + '-' + p.slice(5); }
+  function copy(text, ok){
+    var fail = function(){ toast('Copy hoyni. Nijei likhe nin.'); };
+    try { navigator.clipboard.writeText(text).then(function(){ toast(ok); }, fail); } catch(e){ fail(); }
+  }
+  function authMsg(e){
+    var c = e && e.code || '';
+    if (c === 'auth/network-request-failed') return 'No internet connection.';
+    if (c === 'auth/too-many-requests') return 'Too many tries. Wait a few minutes.';
+    if (c === 'auth/operation-not-allowed') return 'Turn on Email/Password in Firebase > Authentication > Sign-in method first.';
+    if (c === 'auth/email-already-in-use') return 'That admin account already exists. Use Log in instead.';
+    if (c === 'auth/weak-password') return 'Password must be at least 6 characters.';
+    if (c === 'auth/admin-restricted-operation') return 'Sign-up is turned off in Firebase. Turn it on to create accounts.';
+    return 'Wrong username or password.';
+  }
+
+  /* ---------- login ---------- */
+  function showLogin(msg){
+    var note = msg || pendingMsg; pendingMsg = '';
+    var u = el('input', {id:'au', type:'text', placeholder:'Admin username', autocomplete:'username', autocapitalize:'none', spellcheck:'false'});
+    var p = el('input', {id:'ap', type:'password', placeholder:'Admin password', autocomplete:'current-password'});
+    var err = el('p', {class:'err', role:'alert', text:note || ''});
+    var btn = el('button', {class:'primary', type:'submit', text:'Log in'});
+    var form = el('form', {class:'card'}, el('h3', {text:'Admin log in'}),
+      el('p', {text:'Only the owner can open this panel.'}), u, p, err, btn);
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (!auth){ err.textContent = 'Cannot connect. Check your internet and reload.'; return; }
+      var un = cleanUser(u.value);
+      if (!un || !p.value){ err.textContent = 'Enter the admin username and password.'; return; }
+      btn.disabled = true; err.textContent = '';
+      auth.signInWithEmailAndPassword(un + DOM, p.value).catch(function(ex){ err.textContent = authMsg(ex); }).then(function(){ btn.disabled = false; });
+    });
+
+    var su = el('input', {id:'su', type:'text', placeholder:'Admin username from ADMIN-SETUP.txt', autocapitalize:'none', spellcheck:'false'});
+    var sp = el('input', {id:'sp', type:'text', placeholder:'Admin password from ADMIN-SETUP.txt', autocomplete:'off', spellcheck:'false'});
+    var serr = el('p', {class:'err', role:'alert'});
+    var sbtn = el('button', {class:'ghost', type:'button', text:'Create admin account'});
+    sbtn.addEventListener('click', function(){
+      if (!auth){ serr.textContent = 'Cannot connect.'; return; }
+      var un = cleanUser(su.value);
+      if (!un || !sp.value){ serr.textContent = 'Fill both boxes.'; return; }
+      sbtn.disabled = true; serr.textContent = '';
+      auth.createUserWithEmailAndPassword(un + DOM, sp.value).catch(function(ex){ serr.textContent = authMsg(ex); }).then(function(){ sbtn.disabled = false; });
+    });
+    var setup = el('details', {}, el('summary', {text:'First time? Create the admin account'}),
+      el('div', {}, el('p', {class:'sub', text:'Do this once, right after you publish the Firestore rules.'}), su, sp, serr, sbtn));
+
+    root.replaceChildren(
+      el('div', {class:'top'}, el('div', {class:'grow'}, el('h1', {class:'brand', text:'Study Circle Admin'}), el('p', {class:'sub', text:'Made by SHUVON'}))),
+      form, el('div', {class:'card'}, setup));
+  }
+
+  /* ---------- data ---------- */
+  async function load(){
+    var a = await db.collection('allowed').get();
+    var l = await db.collection('logins').orderBy('at', 'desc').limit(300).get();
+    D.accounts = a.docs.map(function(d){ var x = d.data() || {}; x.id = d.id; return x; });
+    D.logins = l.docs.map(function(d){ return d.data() || {}; });
+  }
+  async function enter(){
+    try { await load(); showDash(); }
+    catch(e){
+      if (e && e.code === 'permission-denied'){
+        pendingMsg = 'This account is not the admin, or the Firestore rules are not published yet.';
+        try { await auth.signOut(); } catch(x){}
+      } else {
+        pendingMsg = 'Could not load the data. Check your internet and reload.';
+        try { await auth.signOut(); } catch(x){}
+      }
+    }
+  }
+
+  /* ---------- dashboard ---------- */
+  function showDash(){
+    var t0 = new Date(); t0.setHours(0,0,0,0);
+    var nToday = D.logins.filter(function(l){ return l.at >= t0.getTime(); }).length;
+    var nActive = D.accounts.filter(function(a){ return a.active !== false; }).length;
+    function tab(id, label){
+      return el('button', {class:'ghost' + (D.tab === id ? ' on' : ''), type:'button', text:label, onclick:function(){ D.tab = id; D.q = ''; showDash(); }});
+    }
+    root.replaceChildren(
+      el('div', {class:'top'},
+        el('div', {class:'grow'}, el('h1', {class:'brand', text:'Study Circle Admin'}), el('p', {class:'sub', text:'Made by SHUVON'})),
+        el('button', {class:'ghost', type:'button', text:'Refresh', onclick:function(){ load().then(showDash, function(){ toast('Could not refresh.'); }); }}),
+        el('button', {class:'ghost', type:'button', text:'Log out', onclick:function(){ auth.signOut(); }})),
+      el('div', {class:'stats'},
+        el('div', {class:'stat'}, el('b', {text:String(D.accounts.length)}), el('span', {text:'Accounts'})),
+        el('div', {class:'stat'}, el('b', {text:String(nActive)}), el('span', {text:'Active'})),
+        el('div', {class:'stat'}, el('b', {text:String(nToday)}), el('span', {text:'Logins today'}))),
+      el('div', {class:'tabs'}, tab('logins', 'Login log'), tab('accounts', 'Accounts'), tab('add', 'Add accounts')),
+      el('div', {id:'body'}));
+    var b = $('#body');
+    if (D.tab === 'logins') logsView(b); else if (D.tab === 'accounts') accountsView(b); else addView(b);
+  }
+
+  function logsView(b){
+    var list = el('div', {class:'list'});
+    var q = el('input', {id:'q', type:'search', placeholder:'Search username or IP', value:D.q});
+    function paint(){
+      var s = D.q.trim().toLowerCase(); list.replaceChildren();
+      var rows = D.logins.filter(function(l){ return !s || String(l.username || '').toLowerCase().indexOf(s) >= 0 || String(l.ip || '').indexOf(s) >= 0; });
+      if (!rows.length){ list.append(el('p', {class:'empty', text: D.logins.length ? 'No match.' : 'No logins recorded yet.'})); return; }
+      rows.forEach(function(l){
+        list.append(el('div', {class:'item'},
+          el('div', {class:'l1'}, el('b', {text:String(l.username || '?')}), el('span', {class:'when', text:fmt(l.at)})),
+          el('div', {class:'l2'}, 'IP ', el('span', {class:'ip', text:l.ip || 'not available'}), ' · ' + [l.os, l.browser, l.device].filter(Boolean).join(' · ')),
+          el('div', {class:'l3', text:[l.screen, l.tz, l.lang].filter(Boolean).join(' · ')})));
+      });
+    }
+    q.addEventListener('input', function(){ D.q = q.value; paint(); });
+    b.append(q, list); paint();
+  }
+
+  function accountsView(b){
+    var last = {};
+    D.logins.forEach(function(l){ if (!last[l.uid]) last[l.uid] = l; });
+    var list = el('div', {class:'list'});
+    var q = el('input', {id:'q', type:'search', placeholder:'Search username', value:D.q});
+    function paint(){
+      var s = D.q.trim().toLowerCase(); list.replaceChildren();
+      var rows = D.accounts.filter(function(a){ return !s || String(a.username || '').toLowerCase().indexOf(s) >= 0; })
+        .sort(function(x, y){ return String(x.username).localeCompare(String(y.username)); });
+      if (!rows.length){ list.append(el('p', {class:'empty', text: D.accounts.length ? 'No match.' : 'No accounts yet. Open "Add accounts" and import the accounts file.'})); return; }
+      rows.forEach(function(a){
+        var lg = last[a.id];
+        var off = a.active === false;
+        var btn = el('button', {class:'ghost' + (off ? '' : ' warn'), type:'button', text: off ? 'Unblock' : 'Block'});
+        btn.addEventListener('click', async function(){
+          btn.disabled = true;
+          try { var nv = a.active === false; await db.doc('allowed/' + a.id).update({active:nv}); a.active = nv; toast(nv ? a.username + ' unblocked.' : a.username + ' blocked.'); showDash(); }
+          catch(e){ toast('Could not update.'); btn.disabled = false; }
+        });
+        list.append(el('div', {class:'item'},
+          el('div', {class:'l1'}, el('div', {class:'row'}, el('b', {text:String(a.username || '?')}), el('span', {class:'chip' + (off ? ' off' : ''), text: off ? 'Blocked' : 'Active'})), btn),
+          el('div', {class:'l3', text: lg ? 'Last login ' + fmt(lg.at) + ' · IP ' + (lg.ip || 'n/a') : 'No login in the recent log'})));
+      });
+    }
+    q.addEventListener('input', function(){ D.q = q.value; paint(); });
+    b.append(q, list); paint();
+  }
+
+  /* ---------- creating accounts ---------- */
+  function secondary(){ if (!sec) sec = firebase.initializeApp(CFG, 'creator'); return sec; }
+  async function createAccount(u, p){
+    var a = secondary().auth();
+    var cred = await a.createUserWithEmailAndPassword(u + DOM, p);
+    var uid = cred.user.uid;
+    await a.signOut();
+    await db.doc('allowed/' + uid).set({username:u, active:true, createdAt:Date.now()});
+    return uid;
+  }
+  function parseAccounts(txt){
+    var out = [], re = /username:\s*([A-Za-z0-9._-]+)\s+password:\s*([A-Za-z0-9-]+)/;
+    txt.split(/\r?\n/).forEach(function(line){
+      var m = line.match(re);
+      if (m) out.push({u:cleanUser(m[1]), p:m[2].toUpperCase().replace(/[^A-Z0-9]/g, '')});
+    });
+    return out;
+  }
+  function addView(b){
+    var un = el('input', {id:'nu', type:'text', placeholder:'New username, e.g. tango77', autocapitalize:'none', spellcheck:'false', maxlength:'24'});
+    var res = el('div', {});
+    var go = el('button', {class:'primary', type:'button', text:'Create account'});
+    go.addEventListener('click', async function(){
+      var u = cleanUser(un.value);
+      if (u.length < 3){ toast('Username needs at least 3 letters or digits.'); return; }
+      var p = genPass();
+      go.disabled = true; res.replaceChildren();
+      try {
+        await createAccount(u, p);
+        var text = 'Study Circle login\nusername: ' + u + '\npassword: ' + showPass(p);
+        res.replaceChildren(el('div', {class:'secret', text:text, style:'white-space:pre-wrap'}),
+          el('p', {class:'sub', text:'Save this now. The password cannot be shown again.'}),
+          el('button', {class:'ghost', type:'button', text:'Copy', onclick:function(){ copy(text, 'Copied.'); }}));
+        un.value = '';
+        await load();
+      } catch(e){
+        var c = e && e.code || '';
+        res.replaceChildren(el('p', {class:'err', text: c === 'auth/email-already-in-use' ? 'That username already exists.' : authMsg(e)}));
+      } finally { go.disabled = false; }
+    });
+
+    var file = el('input', {id:'imp', type:'file', accept:'.txt,text/plain'});
+    var log = el('div', {class:'log'});
+    file.addEventListener('change', async function(){
+      var f = file.files && file.files[0]; if (!f) return;
+      var list = parseAccounts(await f.text());
+      log.replaceChildren();
+      if (!list.length){ log.append(el('div', {class:'bad', text:'No accounts found in that file.'})); return; }
+      var done = 0, skipped = 0, failed = 0;
+      var have = {}; D.accounts.forEach(function(a){ have[a.username] = true; });
+      for (var i = 0; i < list.length; i++){
+        var a = list[i];
+        if (have[a.u]){ skipped++; log.append(el('div', {text:'skip ' + a.u + ' (already added)'})); continue; }
+        try { await createAccount(a.u, a.p); done++; log.append(el('div', {class:'ok', text:'added ' + a.u})); }
+        catch(e){
+          failed++;
+          var c = e && e.code || '';
+          log.append(el('div', {class:'bad', text:'failed ' + a.u + ': ' + (c === 'auth/email-already-in-use' ? 'exists in Firebase Authentication but is not allowed. Delete that user in the Firebase console, then retry.' : authMsg(e))}));
+          if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') break;
+        }
+        log.scrollTop = log.scrollHeight;
+        await new Promise(function(r){ setTimeout(r, 350); });
+      }
+      log.append(el('div', {text:'Done. Added ' + done + ', skipped ' + skipped + ', failed ' + failed + '.'}));
+      try { await load(); } catch(e){}
+      file.value = '';
+    });
+
+    b.append(
+      el('div', {class:'card'}, el('h3', {text:'Add one account'}),
+        el('p', {text:'A random password is made for you. Give both to your friend.'}), un, go, res),
+      el('div', {class:'card'}, el('h3', {text:'Import the accounts file'}),
+        el('p', {text:'Choose StudyCircle-Accounts.txt. Accounts already added are skipped.'}), file, log));
+  }
+
+  /* ---------- start ---------- */
+  function init(){
+    try {
+      firebase.initializeApp(CFG);
+      auth = firebase.auth(); db = firebase.firestore();
+    } catch(e){ showLogin('Cannot connect. Check your internet and reload.'); return; }
+    auth.onAuthStateChanged(function(u){ if (u) enter(); else showLogin(); });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
